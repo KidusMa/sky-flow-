@@ -1,0 +1,29 @@
+site_name: SkyFlow
+site_description: Global aviation data platform
+theme:
+  name: material
+  features: [navigation.sections, content.code.copy]
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - Setup guide: setup.md
+  - API: api.md
+  - Data quality: data_quality.md
+  - Data dictionary: data_dictionary.md
+  - Dashboards: dashboards.md
+  - Stretch goals:
+      - Streaming (Kafka): streaming.md
+      - Delta Lake + Spark: lakehouse.md
+      - ML features: ml.md
+      - Monitoring: monitoring.md
+      - Lineage: lineage.md
+      - Superset: superset.md
+      - Deploy to AWS: deployment_aws.md
+markdown_extensions:
+  - tables
+  - admonition
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format

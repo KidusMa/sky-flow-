@@ -1,0 +1,123 @@
+version: 2
+
+models:
+  - name: dim_country
+    description: Countries (ISO 3166-1 alpha-2) with continent. 'XX' is the unknown member.
+    columns:
+      - name: country_key
+        description: ISO country code (primary key)
+        data_tests: [unique, not_null]
+      - name: country_name
+        data_tests: [not_null]
+
+  - name: dim_airport
+    description: Every OurAirports airport. airport_key = OurAirports id; -1 = unknown airport.
+    columns:
+      - name: airport_key
+        data_tests: [unique, not_null]
+      - name: airport_code
+        description: Canonical code (IATA when available, else ICAO, else ident)
+        data_tests: [unique, not_null]
+      - name: country_key
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_country'), field: country_key}}
+      - name: latitude
+        data_tests: [{value_between: {arguments: {min_value: -90, max_value: 90}}}]
+      - name: longitude
+        data_tests: [{value_between: {arguments: {min_value: -180, max_value: 180}}}]
+      - name: elevation_m
+        description: Elevation in metres (converted from feet)
+
+  - name: dim_airline
+    description: OpenFlights airlines. airline_key = OpenFlights id; -1 = unknown airline.
+    columns:
+      - name: airline_key
+        data_tests: [unique, not_null]
+      - name: country_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_country'), field: country_key}}
+
+  - name: dim_aircraft
+    description: One row per airframe (ICAO 24-bit transponder address) with its model.
+    columns:
+      - name: aircraft_key
+        description: icao24 hex address; '-1' = unknown
+        data_tests: [unique, not_null]
+
+  - name: dim_time
+    description: Hourly calendar (UTC). time_key = YYYYMMDDHH.
+    columns:
+      - name: time_key
+        data_tests: [unique, not_null]
+      - name: hour_of_day
+        data_tests: [{value_between: {arguments: {min_value: 0, max_value: 23}}}]
+
+  - name: fact_flights
+    description: One row per completed flight observed by OpenSky.
+    columns:
+      - name: flight_id
+        data_tests: [unique, not_null]
+      - name: time_key
+        description: Departure hour
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_time'), field: time_key}}
+      - name: departure_airport_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_airport'), field: airport_key}}
+      - name: arrival_airport_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_airport'), field: airport_key}}
+      - name: airline_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_airline'), field: airline_key}}
+      - name: aircraft_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_aircraft'), field: aircraft_key}}
+      - name: duration_minutes
+        data_tests: [not_null, {value_between: {arguments: {min_value: 0, strict_min: true, max_value: 1440}}}]
+      - name: distance_km
+        data_tests: [{value_between: {arguments: {min_value: 0, max_value: 20100}}}]
+
+  - name: fact_delay
+    description: Estimated delay per flight (actual minus typical block time for the route).
+    columns:
+      - name: flight_id
+        data_tests:
+          - unique
+          - relationships: {arguments: {to: ref('fact_flights'), field: flight_id}}
+      - name: expectation_method
+        data_tests:
+          - accepted_values: {arguments: {values: [route_median, distance_model, unavailable]}}
+
+  - name: fact_weather
+    description: Latest METAR per airport per hour; also the weather dimension for flights.
+    columns:
+      - name: weather_key
+        data_tests: [unique, not_null]
+      - name: time_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_time'), field: time_key}}
+      - name: wind_speed_kt
+        data_tests: [{value_between: {arguments: {min_value: 0, max_value: 250}}}]
+
+  - name: fact_routes
+    description: Published airline routes (OpenFlights) with distance and observed flights.
+    columns:
+      - name: route_key
+        data_tests: [unique, not_null]
+      - name: source_airport_key
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_airport'), field: airport_key}}
+
+  - name: fact_flight_positions
+    description: Aircraft state-vector snapshots (position, altitude, speed).
+    columns:
+      - name: position_key
+        data_tests: [unique, not_null]
+      - name: latitude
+        data_tests: [not_null, {value_between: {arguments: {min_value: -90, max_value: 90}}}]
+      - name: longitude
+        data_tests: [not_null, {value_between: {arguments: {min_value: -180, max_value: 180}}}]

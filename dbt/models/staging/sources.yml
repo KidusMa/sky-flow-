@@ -1,0 +1,60 @@
+version: 2
+
+sources:
+  - name: silver
+    description: Cleaned, validated Parquet datasets produced by the SkyFlow silver step.
+    meta:
+      external_location: "read_parquet('{{ env_var(\"SKYFLOW_SILVER_PATH\", \"../data/silver\") }}/{name}/**/*.parquet', union_by_name = true, hive_partitioning = false)"
+    tables:
+      - name: countries
+      - name: airports
+      - name: airlines
+      - name: aircraft_types
+      - name: aircraft_registry
+      - name: routes
+      - name: flights
+        description: OpenSky completed flights (one row per icao24 + firstSeen)
+      - name: flights_history
+        description: Historical flights backfilled in bulk by the Spark job (same schema as flights)
+      - name: flight_states
+        description: OpenSky state-vector snapshots
+      - name: weather
+        description: NOAA AWC METAR observations
+
+  # Same tables stored as Delta Lake (storage.table_format: delta). Read through dbt-duckdb's delta
+  # plugin (delta-rs), so no DuckDB extension download is needed. Staging models pick the source
+  # with the silver_source() macro.
+  - name: silver_delta
+    meta:
+      plugin: delta
+    tables:
+      - name: countries
+        meta:
+          delta_table_path: "{{ env_var('SKYFLOW_SILVER_URI', env_var('SKYFLOW_SILVER_PATH', '../data/silver')) }}/countries"
+      - name: airports
+        meta:
+          delta_table_path: "{{ env_var('SKYFLOW_SILVER_URI', env_var('SKYFLOW_SILVER_PATH', '../data/silver')) }}/airports"
+      - name: airlines
+        meta:
+          delta_table_path: "{{ env_var('SKYFLOW_SILVER_URI', env_var('SKYFLOW_SILVER_PATH', '../data/silver')) }}/airlines"
+      - name: aircraft_types
+        meta:
+          delta_table_path: "{{ env_var('SKYFLOW_SILVER_URI', env_var('SKYFLOW_SILVER_PATH', '../data/silver')) }}/aircraft_types"
+      - name: aircraft_registry
+        meta:
+          delta_table_path: "{{ env_var('SKYFLOW_SILVER_URI', env_var('SKYFLOW_SILVER_PATH', '../data/silver')) }}/aircraft_registry"
+      - name: routes
+        meta:
+          delta_table_path: "{{ env_var('SKYFLOW_SILVER_URI', env_var('SKYFLOW_SILVER_PATH', '../data/silver')) }}/routes"
+      - name: flights
+        meta:
+          delta_table_path: "{{ env_var('SKYFLOW_SILVER_URI', env_var('SKYFLOW_SILVER_PATH', '../data/silver')) }}/flights"
+      - name: flights_history
+        meta:
+          delta_table_path: "{{ env_var('SKYFLOW_SILVER_URI', env_var('SKYFLOW_SILVER_PATH', '../data/silver')) }}/flights_history"
+      - name: flight_states
+        meta:
+          delta_table_path: "{{ env_var('SKYFLOW_SILVER_URI', env_var('SKYFLOW_SILVER_PATH', '../data/silver')) }}/flight_states"
+      - name: weather
+        meta:
+          delta_table_path: "{{ env_var('SKYFLOW_SILVER_URI', env_var('SKYFLOW_SILVER_PATH', '../data/silver')) }}/weather"

@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skyflow"
+version = "0.1.0"
+description = "SkyFlow: global aviation data platform (bronze/silver/gold lakehouse, dbt, Airflow, Metabase)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "pandas>=2.2",
+  "pyarrow>=15",
+  "duckdb>=1.1",
+  "requests>=2.31",
+  "PyYAML>=6",
+  "great_expectations>=1.3,<2",
+  "SQLAlchemy>=2.0",
+  "psycopg2-binary>=2.9",
+  "dbt-duckdb>=1.8",
+]
+
+[project.optional-dependencies]
+minio = []  # MinIO uses pyarrow's built-in S3 filesystem; no extra package needed
+delta = ["deltalake>=1.0"]
+ml = ["scikit-learn>=1.5", "joblib>=1.4"]
+streaming = ["confluent-kafka>=2.5"]
+lineage = ["openlineage-python>=1.30", "openlineage-dbt>=1.30"]
+spark = ["pyspark>=4.0,<=4.2.0", "delta-spark>=4.0"]  # only for running spark_jobs/ outside the Spark containers
+all = ["skyflow[delta,ml,streaming,lineage]"]
+dev = ["pytest>=8", "pytest-cov", "responses>=0.25", "ruff>=0.6", "mkdocs-material>=9"]
+
+[project.scripts]
+skyflow = "skyflow.cli:main"
+
+[tool.setuptools]
+package-dir = {"skyflow" = "src"}
+packages = [
+  "skyflow", "skyflow.ingestion", "skyflow.validation", "skyflow.transformation",
+  "skyflow.warehouse", "skyflow.dashboard", "skyflow.utils", "skyflow.ml", "skyflow.streaming",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "postgres: needs a reachable PostgreSQL (SKYFLOW_TEST_PG_URL)",
+  "dbt: runs dbt against fixture data (slower)",
+  "kafka: needs a reachable Kafka broker (SKYFLOW_TEST_KAFKA)",
+  "spark: needs pyspark + Java (skipped when missing)",
+]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["dbt/target", "dbt/dbt_packages", "notebooks", "docs", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501"]

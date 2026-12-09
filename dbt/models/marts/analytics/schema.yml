@@ -1,0 +1,24 @@
+version: 2
+models:
+  - name: mart_executive_kpis
+    description: Single-row KPI summary for the executive dashboard.
+  - name: mart_airport_traffic
+    description: Departures, arrivals and delay per airport (Which airports have the most traffic / delays?).
+    columns:
+      - name: airport_key
+        data_tests: [unique]
+  - name: mart_country_traffic
+    description: Flights per departure country (Which countries have the most flights?).
+  - name: mart_airline_summary
+    description: Flights, fleet, route coverage and utilisation per airline.
+    columns:
+      - name: airline_key
+        data_tests: [unique]
+  - name: mart_aircraft_usage
+    description: Flights, hours, speed and altitude per aircraft model.
+  - name: mart_hourly_traffic
+    description: Departures by UTC hour of day.
+  - name: mart_weather_impact
+    description: Delay and volume by departure weather condition, wind and visibility band.
+  - name: mart_flight_density
+    description: 1-degree grid of airborne position reports for the heat map.

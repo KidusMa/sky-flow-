@@ -1,0 +1,169 @@
+# Metabase dashboards provisioned by `skyflow dashboards` / DAG 7 (idempotent: cards and dashboards
+# are matched by name inside the "SkyFlow" collection and updated in place).
+# Layout uses Metabase's 24-column grid. SQL runs against the PostgreSQL warehouse (schema gold).
+collection: SkyFlow
+dashboards:
+  - name: Executive Dashboard
+    description: Headline KPIs across the platform.
+    cards:
+      - {name: Total Flights, display: scalar, size: [6, 3], sql: "select total_flights from gold.mart_executive_kpis"}
+      - {name: Active Aircraft (latest snapshot), display: scalar, size: [6, 3], sql: "select active_aircraft_latest_snapshot from gold.mart_executive_kpis"}
+      - {name: Airlines Flying, display: scalar, size: [4, 3], sql: "select airlines_flying from gold.mart_executive_kpis"}
+      - {name: Airports Served, display: scalar, size: [4, 3], sql: "select airports_served from gold.mart_executive_kpis"}
+      - {name: Countries Served, display: scalar, size: [4, 3], sql: "select countries_served from gold.mart_executive_kpis"}
+      - name: Daily Flights
+        display: line
+        size: [16, 6]
+        sql: |
+          select t.date_day, count(*) as flights
+          from gold.fact_flights f join gold.dim_time t using (time_key)
+          group by 1 order by 1
+        viz: {graph.dimensions: [date_day], graph.metrics: [flights]}
+      - {name: "% Flights Delayed (>15 min)", display: scalar, size: [8, 6], sql: "select pct_flights_delayed from gold.mart_executive_kpis"}
+
+  - name: Airport Analytics
+    description: Which airports have the most traffic and the highest delays?
+    cards:
+      - name: Top 20 Airports by Movements
+        display: row
+        size: [12, 8]
+        sql: |
+          select airport_code || ' - ' || airport_name as airport, total_movements
+          from gold.mart_airport_traffic order by total_movements desc limit 20
+        viz: {graph.dimensions: [airport], graph.metrics: [total_movements]}
+      - name: Arrivals vs Departures (Top 15)
+        display: bar
+        size: [12, 8]
+        sql: |
+          select airport_code, departures, arrivals
+          from gold.mart_airport_traffic order by total_movements desc limit 15
+        viz: {graph.dimensions: [airport_code], graph.metrics: [departures, arrivals]}
+      - name: Airport Map
+        display: map
+        size: [16, 9]
+        sql: |
+          select airport_code, airport_name, latitude, longitude, total_movements
+          from gold.mart_airport_traffic order by total_movements desc limit 2000
+        viz: {map.type: pin, map.latitude_column: latitude, map.longitude_column: longitude}
+      - name: Highest Average Departure Delay (min 50 departures)
+        display: table
+        size: [8, 9]
+        sql: |
+          select airport_code, airport_name, departures, avg_departure_delay_minutes, pct_delayed
+          from gold.mart_airport_traffic where departures >= 50
+          order by avg_departure_delay_minutes desc limit 20
+
+  - name: Airline Dashboard
+    description: Flights, fleet size, route coverage and aircraft utilisation per airline.
+    cards:
+      - name: Flights per Airline (Top 20)
+        display: row
+        size: [12, 8]
+        sql: select airline_name, flights from gold.mart_airline_summary order by flights desc limit 20
+        viz: {graph.dimensions: [airline_name], graph.metrics: [flights]}
+      - name: Published Routes per Airline (Top 20)
+        display: row
+        size: [12, 8]
+        sql: select airline_name, published_routes from gold.mart_airline_summary order by published_routes desc limit 20
+        viz: {graph.dimensions: [airline_name], graph.metrics: [published_routes]}
+      - name: Fleet Size and Utilisation
+        display: table
+        size: [24, 8]
+        sql: |
+          select airline_name, iata_code, icao_code, fleet_size_observed, flights, block_hours,
+                 block_hours_per_aircraft, routes_flown, published_routes, airports_served, avg_delay_minutes
+          from gold.mart_airline_summary where flights > 0 order by flights desc limit 100
+
+  - name: Aircraft Dashboard
+    description: Which aircraft models fly the most, how fast and how high.
+    cards:
+      - name: Most Common Aircraft Models
+        display: bar
+        size: [12, 8]
+        sql: select aircraft_model, flights from gold.mart_aircraft_usage order by flights desc limit 15
+        viz: {graph.dimensions: [aircraft_model], graph.metrics: [flights]}
+      - name: Flight Hours by Model
+        display: pie
+        size: [12, 8]
+        sql: select aircraft_model, flight_hours from gold.mart_aircraft_usage order by flight_hours desc limit 10
+        viz: {pie.dimension: aircraft_model, pie.metric: flight_hours}
+      - name: Average Speed by Model (km/h)
+        display: bar
+        size: [12, 7]
+        sql: |
+          select aircraft_model, avg_speed_kmh from gold.mart_aircraft_usage
+          where flights >= 20 order by avg_speed_kmh desc limit 15
+        viz: {graph.dimensions: [aircraft_model], graph.metrics: [avg_speed_kmh]}
+      - name: Altitude Distribution (airborne reports)
+        display: bar
+        size: [12, 7]
+        sql: |
+          select (floor(altitude_m / 1000) * 1000)::int as altitude_band_m, count(*) as reports
+          from gold.fact_flight_positions where not on_ground and altitude_m is not null
+          group by 1 order by 1
+        viz: {graph.dimensions: [altitude_band_m], graph.metrics: [reports]}
+
+  - name: Geographic Dashboard
+    description: Flight density, airport traffic and country comparison on a world map.
+    cards:
+      - name: Departures by Country
+        display: map
+        size: [16, 9]
+        sql: select country_key, country_name, departures from gold.mart_country_traffic
+        viz: {map.type: region, map.region: world_countries, map.dimension: country_key, map.metric: departures}
+      - name: Top Countries
+        display: table
+        size: [8, 9]
+        sql: |
+          select country_name, departures, domestic_departures, international_departures, active_airports
+          from gold.mart_country_traffic order by departures desc limit 25
+      - name: Flight Density (1 degree grid)
+        display: map
+        size: [24, 10]
+        sql: select latitude, longitude, position_reports, aircraft from gold.mart_flight_density
+        viz: {map.type: pin, map.latitude_column: latitude, map.longitude_column: longitude}
+
+  - name: Weather Dashboard
+    description: How does weather affect flight operations?
+    cards:
+      - name: Average Delay by Weather Condition
+        display: bar
+        size: [12, 7]
+        sql: |
+          select weather_condition, sum(departures) as departures,
+                 round((sum(avg_delay_minutes * departures) / sum(departures))::numeric, 1) as avg_delay_minutes
+          from gold.mart_weather_impact group by 1 order by 3 desc
+        viz: {graph.dimensions: [weather_condition], graph.metrics: [avg_delay_minutes]}
+      - name: Wind vs Delays
+        display: bar
+        size: [12, 7]
+        sql: |
+          select wind_band, sum(departures) as departures,
+                 round((sum(avg_delay_minutes * departures) / sum(departures))::numeric, 1) as avg_delay_minutes
+          from gold.mart_weather_impact where wind_band is not null group by 1 order by 1
+        viz: {graph.dimensions: [wind_band], graph.metrics: [avg_delay_minutes]}
+      - name: Temperature vs Flights
+        display: line
+        size: [12, 7]
+        sql: |
+          select round(w.temperature_c / 5) * 5 as temperature_band_c, count(*) as departures
+          from gold.fact_flights f join gold.fact_weather w on w.weather_key = f.departure_weather_key
+          group by 1 order by 1
+        viz: {graph.dimensions: [temperature_band_c], graph.metrics: [departures]}
+      - name: Visibility Analysis
+        display: table
+        size: [12, 7]
+        sql: |
+          select visibility_band, sum(departures) as departures,
+                 round((sum(avg_delay_minutes * departures) / sum(departures))::numeric, 1) as avg_delay_minutes,
+                 round((sum(pct_delayed * departures) / sum(departures))::numeric, 1) as pct_delayed
+          from gold.mart_weather_impact where visibility_band is not null group by 1 order by 1
+
+  - name: Busiest Hours
+    description: What are the busiest hours of the day (UTC)?
+    cards:
+      - name: Average Departures by Hour (UTC)
+        display: bar
+        size: [24, 8]
+        sql: select hour_of_day, avg_departures_per_day from gold.mart_hourly_traffic order by 1
+        viz: {graph.dimensions: [hour_of_day], graph.metrics: [avg_departures_per_day]}

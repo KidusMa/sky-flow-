@@ -1,0 +1,87 @@
+# SkyFlow configuration. Any value can be overridden by an environment variable
+# named SKYFLOW__<SECTION>__<KEY> (double underscores), e.g. SKYFLOW__STORAGE__BACKEND=minio
+storage:
+  backend: local            # local | minio | s3 (AWS, see infra/terraform)
+  table_format: parquet     # parquet | delta  (silver as Delta Lake: ACID MERGE upserts + time travel)
+  local_root: data          # relative to the project root unless absolute
+  minio:
+    endpoint: http://minio:9000
+    bucket: skyflow
+    access_key_env: MINIO_ROOT_USER
+    secret_key_env: MINIO_ROOT_PASSWORD
+    region: us-east-1
+  s3:
+    bucket: null              # or env SKYFLOW_LAKE_BUCKET (Terraform output lake_bucket)
+    region: null              # or env AWS_REGION
+
+http:
+  user_agent: "SkyFlow/0.1 (aviation analytics pipeline)"
+  timeout_seconds: 60
+  max_retries: 5
+  backoff_factor: 2.0
+
+sources:
+  ourairports:
+    base_urls:
+      - https://raw.githubusercontent.com/davidmegginson/ourairports-data/main
+      - https://davidmegginson.github.io/ourairports-data
+    files: [airports.csv, countries.csv]
+  openflights:
+    base_urls:
+      - https://raw.githubusercontent.com/jpatokal/openflights/master/data
+    files:
+      airlines: airlines.dat
+      routes: routes.dat
+      aircraft: planes.dat
+  opensky:
+    base_url: https://opensky-network.org/api
+    token_url: https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token
+    client_id_env: OPENSKY_CLIENT_ID          # optional; anonymous access is used when unset
+    client_secret_env: OPENSKY_CLIENT_SECRET
+    daily_credit_budget: 400                  # anonymous = 400/day, standard account = 4000/day
+    min_seconds_between_calls: 10             # anonymous resolution is 10 s; never poll faster
+    flights_window_minutes: 60                # /flights/all allows at most 2 h per call
+    flights_lag_hours: 24                     # airports are filled by OpenSky's nightly batch
+    max_retry_after_seconds: 900              # give up (and let Airflow retry) beyond this
+    # Optional bounding box for /states/all (min_lat, min_lon, max_lat, max_lon); null = whole world
+    bbox: null
+    aircraft_db_url: https://opensky-network.org/datasets/metadata/aircraftDatabase.csv
+  noaa:
+    # NOAA Aviation Weather Center data API (global METARs, no key needed)
+    base_url: https://aviationweather.gov/api/data/metar
+    batch_size: 100                 # station ids per request
+    max_requests_per_minute: 60     # AWC limit is 100/min; stay well below
+    hours_back: 2
+    station_selection:
+      airport_types: [large_airport]
+      max_stations: 600
+
+validation:
+  fail_on_critical: true            # a failed critical expectation fails the Airflow task
+  report_dir: quality               # under storage root
+
+warehouse:
+  duckdb_path: data/gold/skyflow.duckdb
+  postgres_url_env: SKYFLOW_WAREHOUSE_URL   # e.g. postgresql+psycopg2://skyflow:skyflow@postgres:5432/warehouse
+  schema: gold
+
+metabase:
+  url_env: METABASE_URL
+  admin_email_env: METABASE_ADMIN_EMAIL
+  admin_password_env: METABASE_ADMIN_PASSWORD
+  database_name: SkyFlow Warehouse
+
+streaming:
+  bootstrap_servers_env: KAFKA_BOOTSTRAP_SERVERS   # e.g. kafka:9092
+  topic: skyflow.opensky.states.v1
+  consumer_group: skyflow-bronze-writer
+  # The producer spaces polls to stay inside the OpenSky credit budget:
+  # interval = max(min_poll_seconds, 86400 / (daily_credit_budget / credits_per_call)).
+  # Anonymous world polls (4 credits) => one every ~15 min; a free account => every ~90 s;
+  # a bounding box under 25 square degrees costs 1 credit.
+  min_poll_seconds: 10
+  credits_per_call: 4
+  flush_seconds: 60          # consumer writes a bronze micro-batch at least this often...
+  flush_max_messages: 20000  # ...or when this many messages are buffered
+  # when true, DAG 2 skips its hourly state-vector pull (the stream already lands them in bronze)
+  states_via_stream: false

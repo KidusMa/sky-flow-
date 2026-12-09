@@ -1,0 +1,102 @@
+#!/bin/bash
+# SkyFlow compose host bootstrap (rendered by Terraform). Logs: /var/log/skyflow-bootstrap.log
+set -euo pipefail
+exec > >(tee -a /var/log/skyflow-bootstrap.log) 2>&1
+
+APP_DIR=/opt/skyflow-app
+export AWS_DEFAULT_REGION="${region}"
+
+# --- Docker Engine + Compose plugin from Docker's official apt repository
+apt-get update -y
+apt-get install -y ca-certificates curl git jq unzip
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+. /etc/os-release
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $VERSION_CODENAME stable" \
+  > /etc/apt/sources.list.d/docker.list
+apt-get update -y
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+snap install aws-cli --classic || true
+systemctl enable --now docker
+
+# --- application code
+if [ -n "${repo_url}" ] && [ ! -d "$APP_DIR/.git" ]; then
+  git clone --branch "${repo_ref}" "${repo_url}" "$APP_DIR"
+fi
+if [ ! -f "$APP_DIR/docker-compose.yml" ]; then
+  echo "No SkyFlow checkout at $APP_DIR. Copy the project there, then run: systemctl start skyflow"
+fi
+mkdir -p "$APP_DIR"
+
+# --- secrets -> .env (re-rendered on every service start so rotated secrets are picked up)
+cat > /usr/local/bin/skyflow-render-env <<'SCRIPT'
+#!/bin/bash
+set -euo pipefail
+APP=$(aws secretsmanager get-secret-value --secret-id "${app_secret}" --query SecretString --output text)
+ADMIN=$(aws secretsmanager get-secret-value --secret-id "${db_master_secret}" --query SecretString --output text)
+s() { echo "$APP" | jq -r ".$1"; }
+umask 077
+cat > /opt/skyflow-app/.env <<ENV
+AIRFLOW_UID=50000
+PG_HOST=${db_host}
+PG_ADMIN_USER=${db_admin_user}
+PG_SSLMODE=require
+POSTGRES_PASSWORD=$(echo "$ADMIN" | jq -r .password)
+AIRFLOW_DB_PASSWORD=$(s airflow_db)
+METABASE_DB_PASSWORD=$(s metabase_db)
+SUPERSET_DB_PASSWORD=$(s superset_db)
+MARQUEZ_DB_PASSWORD=$(s marquez_db)
+WAREHOUSE_PASSWORD=$(s warehouse)
+BI_READER_PASSWORD=$(s bi_reader)
+AIRFLOW_JWT_SECRET=$(s airflow_jwt_secret)
+METABASE_ADMIN_PASSWORD=$(s metabase_admin)
+SUPERSET_ADMIN_PASSWORD=$(s superset_admin)
+SUPERSET_SECRET_KEY=$(s superset_secret_key)
+SKYFLOW__STORAGE__BACKEND=s3
+SKYFLOW_LAKE_BUCKET=${lake_bucket}
+AWS_REGION=${region}
+SKYFLOW_MONITORING=${monitoring}
+SKYFLOW_STATSD_HOST=${monitoring ? "statsd-exporter" : ""}
+OPENLINEAGE_URL=${lineage ? "http://marquez:5000" : ""}
+OPENLINEAGE_DISABLED=${lineage ? "false" : "true"}
+ENV
+if [ -n "${opensky_secret}" ]; then
+  OS=$(aws secretsmanager get-secret-value --secret-id "${opensky_secret}" --query SecretString --output text)
+  echo "OPENSKY_CLIENT_ID=$(echo "$OS" | jq -r .client_id)" >> /opt/skyflow-app/.env
+  echo "OPENSKY_CLIENT_SECRET=$(echo "$OS" | jq -r .client_secret)" >> /opt/skyflow-app/.env
+fi
+# Use images pushed to ECR when they exist; otherwise compose builds them on this host.
+if aws ecr describe-images --repository-name "$(echo ${airflow_image_uri} | cut -d/ -f2-)" --image-ids imageTag=latest >/dev/null 2>&1; then
+  aws ecr get-login-password | docker login --username AWS --password-stdin "${ecr_registry}"
+  echo "SKYFLOW_AIRFLOW_IMAGE=${airflow_image_uri}:latest" >> /opt/skyflow-app/.env
+  echo "SKYFLOW_AIRFLOW_PULL_POLICY=missing" >> /opt/skyflow-app/.env
+  echo "SKYFLOW_SUPERSET_IMAGE=${superset_image}:latest" >> /opt/skyflow-app/.env
+fi
+SCRIPT
+chmod 700 /usr/local/bin/skyflow-render-env
+
+# --- systemd unit: render .env, pull or build, start the stack
+cat > /etc/systemd/system/skyflow.service <<UNIT
+[Unit]
+Description=SkyFlow (docker compose)
+Requires=docker.service
+After=docker.service network-online.target
+ConditionPathExists=$APP_DIR/docker-compose.yml
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=$APP_DIR
+ExecStartPre=/usr/local/bin/skyflow-render-env
+ExecStartPre=-/usr/bin/docker compose ${profiles} pull --ignore-buildable
+ExecStart=/usr/bin/docker compose ${profiles} up -d
+ExecStop=/usr/bin/docker compose ${profiles} down
+TimeoutStartSec=1800
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable skyflow.service
+systemctl start skyflow.service || echo "skyflow.service did not start yet; see journalctl -u skyflow"

@@ -1,0 +1,18 @@
+version: 2
+models:
+  - name: ml_delay_features
+    description: >
+      Point-in-time training features for flight-delay prediction (one row per flight with a known
+      delay). Historical aggregates only use flights that departed 24 h to 30 days earlier.
+    columns:
+      - name: flight_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('fact_flights'), field: flight_id}}
+      - name: label_is_delayed
+        data_tests: [not_null]
+      - name: hist_dep_airport_delay_rate
+        data_tests: [{value_between: {arguments: {min_value: 0, max_value: 1}}}]
+      - name: hour_of_day
+        data_tests: [not_null, {value_between: {arguments: {min_value: 0, max_value: 23}}}]

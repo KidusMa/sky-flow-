@@ -1,0 +1,38 @@
+skyflow:
+  target: "{{ env_var('SKYFLOW_DBT_TARGET', 'local') }}"
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('SKYFLOW_DUCKDB_PATH', '../data/gold/skyflow.duckdb') }}"
+      threads: 4
+      settings:
+        TimeZone: UTC   # hour keys and date parts are always UTC
+      plugins:
+        - module: delta
+    minio:
+      type: duckdb
+      path: "{{ env_var('SKYFLOW_DUCKDB_PATH', '../data/gold/skyflow.duckdb') }}"
+      threads: 4
+      extensions: [httpfs]
+      settings:
+        s3_endpoint: "{{ env_var('MINIO_ENDPOINT_HOST', 'minio:9000') }}"
+        s3_access_key_id: "{{ env_var('MINIO_ROOT_USER', '') }}"
+        s3_secret_access_key: "{{ env_var('MINIO_ROOT_PASSWORD', '') }}"
+        s3_use_ssl: false
+        s3_url_style: path
+        TimeZone: UTC
+      plugins:
+        - module: delta
+    s3:   # AWS S3 lake (backend: s3), credentials from the instance role / env / profile
+      type: duckdb
+      path: "{{ env_var('SKYFLOW_DUCKDB_PATH', '../data/gold/skyflow.duckdb') }}"
+      threads: 4
+      extensions: [httpfs, aws]
+      secrets:
+        - type: s3
+          provider: credential_chain
+          region: "{{ env_var('AWS_REGION', 'us-east-1') }}"
+      settings:
+        TimeZone: UTC
+      plugins:
+        - module: delta

@@ -1,0 +1,30 @@
+# Maps Airflow 3 and SkyFlow StatsD metrics to labelled Prometheus series.
+mappings:
+  # ---- Airflow
+  - match: "airflow.dagrun.duration.*.*"
+    name: airflow_dagrun_duration_ms
+    labels: {state: "$1", dag_id: "$2"}
+  - match: "airflow.dagrun.schedule_delay.*"
+    name: airflow_dagrun_schedule_delay_ms
+    labels: {dag_id: "$1"}
+  - match: "airflow.ti.finish.*.*.*"
+    name: airflow_ti_finish_total
+    labels: {dag_id: "$1", task_id: "$2", state: "$3"}
+  - match: "airflow.dag.*.*.duration"
+    name: airflow_task_duration_ms
+    labels: {dag_id: "$1", task_id: "$2"}
+  - match: "airflow.dag_processing.import_errors"
+    name: airflow_dag_import_errors
+  - match: "airflow.scheduler_heartbeat"
+    name: airflow_scheduler_heartbeat_total
+  - match: "airflow.scheduler.tasks.*"
+    name: airflow_scheduler_tasks
+    labels: {state: "$1"}
+  - match: "airflow.executor.*"
+    name: airflow_executor_$1
+  - match: "airflow.pool.*.*"
+    name: airflow_pool_$1
+    labels: {pool: "$2"}
+  # ---- SkyFlow (tags arrive as DogStatsD labels)
+  - match: "skyflow.*"
+    name: "skyflow_$1"

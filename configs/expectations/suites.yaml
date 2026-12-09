@@ -1,0 +1,59 @@
+# Great Expectations suites, applied to the *standardized* frame of each entity (typed, renamed,
+# nothing dropped). Two gates use the same list:
+#   bronze gate (validation DAG): `mostly` below 1.0 tolerates some bad rows, which silver removes.
+#                                 A failed `critical` expectation fails the DAG run.
+#   silver gate (silver DAG):     everything runs with mostly = 1.0 on the cleaned output, unless
+#                                 `silver: false` (checks that cleaning does not enforce).
+# `value_set_from: <silver_table>.<column>` builds a referential check ("airport exists").
+
+countries:
+  - {type: expect_column_values_to_not_be_null, column: country_code, critical: true}
+  - {type: expect_column_values_to_be_unique, column: country_code, critical: true}
+  - {type: expect_column_value_lengths_to_equal, column: country_code, value: 2}
+
+airports:
+  - {type: expect_table_row_count_to_be_between, min_value: 50000, critical: true}
+  - {type: expect_column_values_to_not_be_null, column: ident, critical: true}
+  - {type: expect_column_values_to_not_be_null, column: name, mostly: 0.999}
+  - {type: expect_column_values_to_be_between, column: latitude, min_value: -90, max_value: 90, mostly: 0.999, critical: true}
+  - {type: expect_column_values_to_be_between, column: longitude, min_value: -180, max_value: 180, mostly: 0.999, critical: true}
+  - {type: expect_column_values_to_be_in_set, column: country_code, value_set_from: countries.country_code, mostly: 0.99}
+  - {type: expect_column_values_to_be_in_set, column: airport_type, value_set: [large_airport, medium_airport, small_airport, heliport, seaplane_base, balloonport, closed]}
+
+airlines:
+  - {type: expect_column_values_to_not_be_null, column: airline_id, critical: true}
+  - {type: expect_column_values_to_not_be_null, column: airline_name, mostly: 0.99}
+  - {type: expect_column_values_to_be_unique, column: airline_id, critical: true}
+
+aircraft_types:
+  - {type: expect_column_values_to_not_be_null, column: aircraft_type_name, critical: true}
+  - {type: expect_table_row_count_to_be_between, min_value: 100}
+
+routes:
+  - {type: expect_table_row_count_to_be_between, min_value: 10000, critical: true}
+  - {type: expect_column_values_to_not_be_null, column: source_airport_code, mostly: 0.99}
+  - {type: expect_column_values_to_not_be_null, column: destination_airport_code, mostly: 0.99}
+  - {type: expect_column_values_to_be_in_set, column: source_airport_code, value_set_from: airports.airport_code, mostly: 0.99}
+
+flights:
+  - {type: expect_column_values_to_not_be_null, column: flight_id, critical: true}
+  - {type: expect_column_values_to_not_be_null, column: icao24, critical: true}
+  - {type: expect_column_values_to_be_unique, column: flight_id, mostly: 0.95}
+  - {type: expect_column_values_to_be_between, column: duration_minutes, min_value: 0, strict_min: true, max_value: 1440, mostly: 0.98}
+  - {type: expect_column_values_to_be_in_set, column: departure_airport_icao, value_set_from: airports.icao_code, mostly: 0.9}
+  - {type: expect_column_values_to_be_in_set, column: arrival_airport_icao, value_set_from: airports.icao_code, mostly: 0.9}
+
+flight_states:
+  - {type: expect_column_values_to_not_be_null, column: icao24, critical: true}
+  - {type: expect_column_values_to_be_between, column: latitude, min_value: -90, max_value: 90, critical: true}
+  - {type: expect_column_values_to_be_between, column: longitude, min_value: -180, max_value: 180, critical: true}
+  - {type: expect_column_values_to_be_between, column: velocity_ms, min_value: 0, strict_min: true, mostly: 0.95, row_condition: "on_ground == False"}
+  - {type: expect_column_values_to_be_between, column: baro_altitude_m, min_value: 0, strict_min: true, mostly: 0.95, row_condition: "on_ground == False", silver: false}
+
+weather:
+  - {type: expect_column_values_to_not_be_null, column: station_icao, critical: true}
+  - {type: expect_column_values_to_not_be_null, column: observed_at, critical: true}
+  - {type: expect_column_values_to_be_in_set, column: station_icao, value_set_from: airports.icao_code, mostly: 0.95}
+  - {type: expect_column_values_to_be_between, column: temperature_c, min_value: -90, max_value: 60, mostly: 0.999}
+  - {type: expect_column_values_to_be_between, column: wind_speed_kt, min_value: 0, max_value: 250}
+  - {type: expect_column_values_to_be_between, column: visibility_m, min_value: 0, max_value: 100000}

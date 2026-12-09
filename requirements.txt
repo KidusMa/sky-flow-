@@ -1,0 +1,41 @@
+# SkyFlow Python requirements, all in one file.
+# Pinned to the versions the 85-test suite and the Docker end-to-end run passed with
+# (Python 3.13 locally, 3.12 in the Docker image).
+#   pip install -r requirements.txt
+#   pip install -e . --no-deps        # makes the `skyflow` package and CLI importable
+#
+# Airflow itself is NOT listed: it comes from the apache/airflow:3.4.0 Docker image.
+# To run the DAG-integrity tests outside Docker, install it separately:
+#   pip install "apache-airflow==3.4.0"
+
+# --- core pipeline ---
+pandas==3.0.5
+pyarrow==26.0.1            # Parquet + local/MinIO (S3) filesystem
+duckdb==2.0.1
+requests==2.34.2
+PyYAML==6.0.3
+great_expectations==1.25.0
+SQLAlchemy==2.1.9
+psycopg2-binary==2.9.13    # PostgreSQL warehouse loader
+dbt-core==1.12.8
+dbt-duckdb==1.11.1
+
+# --- stretch goals (pip extras: delta, ml, streaming, lineage, spark) ---
+deltalake==1.7.0           # Delta Lake silver tables (storage.table_format: delta)
+scikit-learn==1.9.1        # delay-prediction baseline model
+joblib==1.6.0
+confluent-kafka==2.16.2    # OpenSky -> Kafka -> bronze streaming
+openlineage-python==1.55.0 # lineage events to Marquez
+openlineage-dbt==1.55.0    # dbt-ol wrapper: per-model lineage
+# Spark backfill runs in the apache/spark containers; to run spark_jobs/ or its test locally
+# (needs Java 17+), also install:
+#   pyspark==4.2.0  delta-spark==4.4.1
+# Airflow's OpenLineage provider comes with the Docker image (apache-airflow-providers-openlineage).
+
+# --- development: tests, lint, docs ---
+pytest==9.1.1
+pytest-cov>=5
+responses==0.26.3
+ruff==0.17.6
+mkdocs==1.6.1
+mkdocs-material==9.8.2

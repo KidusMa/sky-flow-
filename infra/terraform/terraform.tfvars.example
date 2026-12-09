@@ -1,0 +1,22 @@
+# Copy to terraform.tfvars and adjust.
+region      = "eu-west-1"
+environment = "dev"
+
+# HTTPS URL of your SkyFlow git repository (cloned on the host at boot). Private repos: copy the
+# project to /opt/skyflow-app via SSM instead and leave this empty.
+repo_url = ""
+repo_ref = "main"
+
+# Optional compose profiles: monitoring, lineage, superset, streaming, spark
+compose_profiles = ["monitoring", "superset"]
+
+db_instance_class   = "db.t4g.medium"
+db_multi_az         = false
+deletion_protection = true
+instance_type       = "t3.xlarge"
+
+# Leave empty and use SSM port forwarding (see the ssm_port_forward_examples output).
+ui_ingress_cidrs = []
+
+# Optional: Secrets Manager secret with {"client_id": "...", "client_secret": "..."} for OpenSky.
+opensky_secret_arn = ""

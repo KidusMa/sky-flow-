@@ -1,0 +1,11 @@
+data/
+**/__pycache__
+**/.pytest_cache
+dbt/target
+dbt/logs
+.git
+.env
+notebooks/
+docs/site
+infra/
+spark_jobs/

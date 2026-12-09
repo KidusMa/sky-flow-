@@ -1,0 +1,290 @@
+[
+ {
+  "icaoId": "HAAB",
+  "receiptTime": "x",
+  "obsTime": 1796269800,
+  "reportTime": "2026-12-03 03:50:00",
+  "temp": 14,
+  "dewp": 9,
+  "wdir": "VRB",
+  "wspd": 2,
+  "wgst": null,
+  "visib": "10+",
+  "altim": 1016.2,
+  "slp": 1016.0,
+  "qcField": 4,
+  "wxString": null,
+  "precip": null,
+  "metarType": "METAR",
+  "rawOb": "HAAB RAW",
+  "mostRecent": 0,
+  "lat": 0,
+  "lon": 0,
+  "elev": 100,
+  "prior": 0,
+  "name": "HAAB",
+  "clouds": [
+   {
+    "cover": "FEW",
+    "base": 3000
+   }
+  ],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "HAAB",
+  "receiptTime": "x",
+  "obsTime": 1796280600,
+  "reportTime": "2026-12-03 06:50:00",
+  "temp": 17,
+  "dewp": 12,
+  "wdir": 90,
+  "wspd": 12,
+  "wgst": null,
+  "visib": "6",
+  "altim": 1016.2,
+  "slp": 1016.0,
+  "qcField": 4,
+  "wxString": null,
+  "precip": null,
+  "metarType": "METAR",
+  "rawOb": "HAAB RAW",
+  "mostRecent": 0,
+  "lat": 0,
+  "lon": 0,
+  "elev": 100,
+  "prior": 0,
+  "name": "HAAB",
+  "clouds": [
+   {
+    "cover": "FEW",
+    "base": 3000
+   }
+  ],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "HAAB",
+  "receiptTime": "x",
+  "obsTime": 1796284200,
+  "reportTime": "2026-12-03 07:50:00",
+  "temp": 18,
+  "dewp": 13,
+  "wdir": 100,
+  "wspd": 25,
+  "wgst": 35,
+  "visib": "2",
+  "altim": 1016.2,
+  "slp": 1016.0,
+  "qcField": 4,
+  "wxString": "+TSRA",
+  "precip": 0.05,
+  "metarType": "METAR",
+  "rawOb": "HAAB RAW",
+  "mostRecent": 0,
+  "lat": 0,
+  "lon": 0,
+  "elev": 100,
+  "prior": 0,
+  "name": "HAAB",
+  "clouds": [
+   {
+    "cover": "FEW",
+    "base": 3000
+   }
+  ],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "HAAB",
+  "receiptTime": "x",
+  "obsTime": 1796291400,
+  "reportTime": "2026-12-03 09:50:00",
+  "temp": 20,
+  "dewp": 15,
+  "wdir": 110,
+  "wspd": 8,
+  "wgst": null,
+  "visib": "10+",
+  "altim": 1016.2,
+  "slp": 1016.0,
+  "qcField": 4,
+  "wxString": null,
+  "precip": null,
+  "metarType": "METAR",
+  "rawOb": "HAAB RAW",
+  "mostRecent": 0,
+  "lat": 0,
+  "lon": 0,
+  "elev": 100,
+  "prior": 0,
+  "name": "HAAB",
+  "clouds": [
+   {
+    "cover": "FEW",
+    "base": 3000
+   }
+  ],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "EGLL",
+  "receiptTime": "x",
+  "obsTime": 1796291400,
+  "reportTime": "2026-12-03 09:50:00",
+  "temp": 8,
+  "dewp": 3,
+  "wdir": 250,
+  "wspd": 18,
+  "wgst": null,
+  "visib": "4",
+  "altim": 1016.2,
+  "slp": 1016.0,
+  "qcField": 4,
+  "wxString": "-RA",
+  "precip": 0.05,
+  "metarType": "METAR",
+  "rawOb": "EGLL RAW",
+  "mostRecent": 0,
+  "lat": 0,
+  "lon": 0,
+  "elev": 100,
+  "prior": 0,
+  "name": "EGLL",
+  "clouds": [
+   {
+    "cover": "FEW",
+    "base": 3000
+   }
+  ],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "KATL",
+  "receiptTime": "x",
+  "obsTime": 1796287800,
+  "reportTime": "2026-12-03 08:50:00",
+  "temp": 12,
+  "dewp": 7,
+  "wdir": 180,
+  "wspd": 5,
+  "wgst": null,
+  "visib": "10+",
+  "altim": 1016.2,
+  "slp": 1016.0,
+  "qcField": 4,
+  "wxString": null,
+  "precip": null,
+  "metarType": "METAR",
+  "rawOb": "KATL RAW",
+  "mostRecent": 0,
+  "lat": 0,
+  "lon": 0,
+  "elev": 100,
+  "prior": 0,
+  "name": "KATL",
+  "clouds": [
+   {
+    "cover": "FEW",
+    "base": 3000
+   }
+  ],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "EDDF",
+  "receiptTime": "x",
+  "obsTime": 1796295000,
+  "reportTime": "2026-12-03 10:50:00",
+  "temp": 6,
+  "dewp": 1,
+  "wdir": 270,
+  "wspd": 9,
+  "wgst": null,
+  "visib": "10+",
+  "altim": 1016.2,
+  "slp": 1016.0,
+  "qcField": 4,
+  "wxString": null,
+  "precip": null,
+  "metarType": "METAR",
+  "rawOb": "EDDF RAW",
+  "mostRecent": 0,
+  "lat": 0,
+  "lon": 0,
+  "elev": 100,
+  "prior": 0,
+  "name": "EDDF",
+  "clouds": [
+   {
+    "cover": "FEW",
+    "base": 3000
+   }
+  ],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "OMDB",
+  "receiptTime": "x",
+  "obsTime": 1796266200,
+  "reportTime": "2026-12-03 02:50:00",
+  "temp": 26,
+  "dewp": 21,
+  "wdir": 330,
+  "wspd": 7,
+  "wgst": null,
+  "visib": "10+",
+  "altim": 1016.2,
+  "slp": 1016.0,
+  "qcField": 4,
+  "wxString": null,
+  "precip": null,
+  "metarType": "METAR",
+  "rawOb": "OMDB RAW",
+  "mostRecent": 0,
+  "lat": 0,
+  "lon": 0,
+  "elev": 100,
+  "prior": 0,
+  "name": "OMDB",
+  "clouds": [
+   {
+    "cover": "FEW",
+    "base": 3000
+   }
+  ],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "EGLL",
+  "receiptTime": "x",
+  "obsTime": 1796291400,
+  "reportTime": "2026-12-03 09:50:00",
+  "temp": 8,
+  "dewp": 3,
+  "wdir": 250,
+  "wspd": 18,
+  "wgst": null,
+  "visib": "4",
+  "altim": 1016.2,
+  "slp": 1016.0,
+  "qcField": 4,
+  "wxString": "-RA",
+  "precip": 0.05,
+  "metarType": "METAR",
+  "rawOb": "EGLL RAW",
+  "mostRecent": 0,
+  "lat": 0,
+  "lon": 0,
+  "elev": 100,
+  "prior": 0,
+  "name": "EGLL",
+  "clouds": [
+   {
+    "cover": "FEW",
+    "base": 3000
+   }
+  ],
+  "fltCat": "VFR"
+ }
+]

@@ -1,0 +1,38 @@
+groups:
+  - name: skyflow
+    rules:
+      - alert: AirflowSchedulerDown
+        expr: rate(airflow_scheduler_heartbeat_total[5m]) == 0
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "Airflow scheduler is not heartbeating"}
+      - alert: AirflowTaskFailures
+        expr: sum by (dag_id) (increase(airflow_ti_finish_total{state="failed"}[1h])) > 0
+        labels: {severity: warning}
+        annotations: {summary: "Tasks failed in {{ $labels.dag_id }} in the last hour"}
+      - alert: DagImportErrors
+        expr: airflow_dag_import_errors > 0
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "Airflow cannot import {{ $value }} DAG file(s)"}
+      - alert: FlightDataStale
+        expr: time() - max(skyflow_last_ingest_timestamp{dataset="flight_states"}) > 3 * 3600
+        labels: {severity: warning}
+        annotations: {summary: "No OpenSky state vectors ingested for 3 hours"}
+      - alert: WarehouseStale
+        expr: time() - skyflow_warehouse_last_load_timestamp > 26 * 3600
+        labels: {severity: warning}
+        annotations: {summary: "Gold warehouse not reloaded in 26 hours"}
+      - alert: OpenSkyCreditsLow
+        expr: min(skyflow_opensky_remaining_credits) < 40
+        labels: {severity: info}
+        annotations: {summary: "OpenSky daily credits almost used up ({{ $value }} left)"}
+      - alert: CriticalValidationFailure
+        expr: max by (dataset, gate) (skyflow_validation_critical_failures) > 0
+        labels: {severity: critical}
+        annotations: {summary: "Critical data-quality failure: {{ $labels.dataset }} ({{ $labels.gate }} gate)"}
+      - alert: PostgresDown
+        expr: pg_up == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "PostgreSQL exporter cannot reach the database"}
